@@ -263,6 +263,21 @@ func TestStandaloneActivityTaskQueueValidations(t *testing.T) {
 			expectedErrMessage: fmt.Sprintf("cannot use internal per-namespace task queue:%s", primitives.PerNSWorkerTaskQueue),
 		},
 		{
+			name:                            "Disallow WorkerControllerPerNSWorkerTaskQueue TaskQueue",
+			activityID:                      defaultActivityID,
+			activityType:                    defaultActivityType,
+			getDefaultActivityRetrySettings: getDefaultRetrySettings,
+			maxIDLengthLimit:                defaultMaxIDLengthLimit,
+			namespaceID:                     defaultNamespaceID,
+			options: &activitypb.ActivityOptions{
+				TaskQueue:              &taskqueuepb.TaskQueue{Name: primitives.WorkerControllerPerNSWorkerTaskQueue},
+				ScheduleToCloseTimeout: durationpb.New(10 * time.Second),
+			},
+			priority:           &defaultPriority,
+			runTimeout:         nil,
+			expectedErrMessage: fmt.Sprintf("cannot use internal per-namespace task queue:%s", primitives.WorkerControllerPerNSWorkerTaskQueue),
+		},
+		{
 			name:                            "Disallow Internal TaskQueue Prefix",
 			activityID:                      defaultActivityID,
 			activityType:                    defaultActivityType,
@@ -332,9 +347,50 @@ func TestEmbeddedActivityTaskQueueValidations(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("Allow WorkerControllerPerNSWorkerTaskQueue TaskQueue", func(t *testing.T) {
+		options := &activitypb.ActivityOptions{
+			TaskQueue:              &taskqueuepb.TaskQueue{Name: primitives.WorkerControllerPerNSWorkerTaskQueue},
+			ScheduleToCloseTimeout: durationpb.New(10 * time.Second),
+		}
+
+		err := ValidateAndNormalizeEmbeddedActivity(
+			defaultActivityID,
+			defaultActivityType,
+			getDefaultRetrySettings,
+			defaultMaxIDLengthLimit,
+			defaultNamespaceID,
+			options,
+			&defaultPriority,
+			durationpb.New(0),
+			primitives.WorkerControllerPerNSWorkerTaskQueue)
+		require.NoError(t, err)
+	})
+
 	t.Run("Disallow PerNSWorkerTaskQueue TaskQueue", func(t *testing.T) {
 		options := &activitypb.ActivityOptions{
 			TaskQueue:              &taskqueuepb.TaskQueue{Name: primitives.PerNSWorkerTaskQueue},
+			ScheduleToCloseTimeout: durationpb.New(10 * time.Second),
+		}
+
+		err := ValidateAndNormalizeEmbeddedActivity(
+			defaultActivityID,
+			defaultActivityType,
+			getDefaultRetrySettings,
+			defaultMaxIDLengthLimit,
+			defaultNamespaceID,
+			options,
+			&defaultPriority,
+			durationpb.New(0),
+			defaultTaskQueue)
+
+		var invalidArgErr *serviceerror.InvalidArgument
+		require.ErrorAs(t, err, &invalidArgErr)
+		require.Contains(t, invalidArgErr.Error(), "cannot use internal per-namespace task queue")
+	})
+
+	t.Run("Disallow WorkerControllerPerNSWorkerTaskQueue TaskQueue", func(t *testing.T) {
+		options := &activitypb.ActivityOptions{
+			TaskQueue:              &taskqueuepb.TaskQueue{Name: primitives.WorkerControllerPerNSWorkerTaskQueue},
 			ScheduleToCloseTimeout: durationpb.New(10 * time.Second),
 		}
 

@@ -792,6 +792,24 @@ func (s *commandAttrValidatorSuite) TestValidateStartChildExecutionAttributes_In
 			expectError:     false,
 		},
 		{
+			name:            "internal worker controller parent task queue with non-internal child task queue is allowed",
+			parentTaskQueue: primitives.WorkerControllerPerNSWorkerTaskQueue,
+			childTaskQueue:  "user-child-task-queue",
+			expectError:     false,
+		},
+		{
+			name:            "internal worker controller parent task queue with empty child task queue is allowed",
+			parentTaskQueue: primitives.WorkerControllerPerNSWorkerTaskQueue,
+			childTaskQueue:  "",
+			expectError:     false,
+		},
+		{
+			name:            "internal worker controller parent task queue with internal child task queue is allowed",
+			parentTaskQueue: primitives.WorkerControllerPerNSWorkerTaskQueue,
+			childTaskQueue:  primitives.WorkerControllerPerNSWorkerTaskQueue,
+			expectError:     false,
+		},
+		{
 			name:            "non-internal parent task queue with non-internal child task queue is allowed",
 			parentTaskQueue: "user-parent-task-queue",
 			childTaskQueue:  "user-child-task-queue",
@@ -801,6 +819,12 @@ func (s *commandAttrValidatorSuite) TestValidateStartChildExecutionAttributes_In
 			name:            "non-internal parent task queue with internal child task queue is not allowed",
 			parentTaskQueue: "user-parent-task-queue",
 			childTaskQueue:  primitives.PerNSWorkerTaskQueue,
+			expectError:     true,
+		},
+		{
+			name:            "non-internal parent task queue with internal child task queue is not allowed",
+			parentTaskQueue: "user-parent-task-queue",
+			childTaskQueue:  primitives.WorkerControllerPerNSWorkerTaskQueue,
 			expectError:     true,
 		},
 	}

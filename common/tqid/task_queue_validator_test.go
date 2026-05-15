@@ -149,8 +149,6 @@ func TestNormalizeAndValidate(t *testing.T) {
 }
 
 func TestNormalizeAndValidateUserDefined(t *testing.T) {
-	const perNsTaskQueue = primitives.PerNSWorkerTaskQueue
-
 	tests := []struct {
 		name             string
 		taskQueue        *taskqueuepb.TaskQueue
@@ -185,7 +183,15 @@ func TestNormalizeAndValidateUserDefined(t *testing.T) {
 		},
 		{
 			name:             "Internal per-ns task queue without parent",
-			taskQueue:        &taskqueuepb.TaskQueue{Name: perNsTaskQueue},
+			taskQueue:        &taskqueuepb.TaskQueue{Name: primitives.PerNSWorkerTaskQueue},
+			parentTaskQueue:  nil,
+			defaultVal:       "",
+			maxIDLengthLimit: 100,
+			expectedError:    "cannot use internal per-namespace task queue",
+		},
+		{
+			name:             "Internal per-ns worker controller task queue without parent",
+			taskQueue:        &taskqueuepb.TaskQueue{Name: primitives.WorkerControllerPerNSWorkerTaskQueue},
 			parentTaskQueue:  nil,
 			defaultVal:       "",
 			maxIDLengthLimit: 100,
@@ -193,7 +199,15 @@ func TestNormalizeAndValidateUserDefined(t *testing.T) {
 		},
 		{
 			name:             "Internal per-ns task queue with non-internal parent",
-			taskQueue:        &taskqueuepb.TaskQueue{Name: perNsTaskQueue},
+			taskQueue:        &taskqueuepb.TaskQueue{Name: primitives.PerNSWorkerTaskQueue},
+			parentTaskQueue:  &taskqueuepb.TaskQueue{Name: "user-parent-tq"},
+			defaultVal:       "",
+			maxIDLengthLimit: 100,
+			expectedError:    "cannot use internal per-namespace task queue",
+		},
+		{
+			name:             "Internal per-ns worker controller task queue with non-internal parent",
+			taskQueue:        &taskqueuepb.TaskQueue{Name: primitives.WorkerControllerPerNSWorkerTaskQueue},
 			parentTaskQueue:  &taskqueuepb.TaskQueue{Name: "user-parent-tq"},
 			defaultVal:       "",
 			maxIDLengthLimit: 100,
@@ -209,8 +223,16 @@ func TestNormalizeAndValidateUserDefined(t *testing.T) {
 		},
 		{
 			name:             "Internal per-ns task queue with internal per-ns parent",
-			taskQueue:        &taskqueuepb.TaskQueue{Name: perNsTaskQueue},
-			parentTaskQueue:  &taskqueuepb.TaskQueue{Name: perNsTaskQueue},
+			taskQueue:        &taskqueuepb.TaskQueue{Name: primitives.PerNSWorkerTaskQueue},
+			parentTaskQueue:  &taskqueuepb.TaskQueue{Name: primitives.PerNSWorkerTaskQueue},
+			defaultVal:       "",
+			maxIDLengthLimit: 100,
+			expectedError:    "",
+		},
+		{
+			name:             "Internal per-ns worker controller task queue with internal per-ns parent",
+			taskQueue:        &taskqueuepb.TaskQueue{Name: primitives.WorkerControllerPerNSWorkerTaskQueue},
+			parentTaskQueue:  &taskqueuepb.TaskQueue{Name: primitives.WorkerControllerPerNSWorkerTaskQueue},
 			defaultVal:       "",
 			maxIDLengthLimit: 100,
 			expectedError:    "",

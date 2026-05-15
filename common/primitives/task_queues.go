@@ -10,8 +10,9 @@ import (
 
 // all internal task queues shall be defined here such that we enhance security on top of them
 const (
-	DefaultWorkerTaskQueue = "default-worker-tq"
-	PerNSWorkerTaskQueue   = "temporal-sys-per-ns-tq"
+	DefaultWorkerTaskQueue               = "default-worker-tq"
+	PerNSWorkerTaskQueue                 = "temporal-sys-per-ns-tq"
+	WorkerControllerPerNSWorkerTaskQueue = "temporal-sys-worker-controller-per-ns-tq"
 
 	MigrationActivityTQ           = "temporal-sys-migration-activity-tq"
 	AddSearchAttributesActivityTQ = "temporal-sys-add-search-attributes-activity-tq"
@@ -42,7 +43,7 @@ func IsInternalTaskQueue(taskQueue string) bool {
 }
 
 func IsInternalPerNsTaskQueue(taskQueue string) bool {
-	return taskQueue == PerNSWorkerTaskQueue
+	return taskQueue == PerNSWorkerTaskQueue || taskQueue == WorkerControllerPerNSWorkerTaskQueue
 }
 
 // CheckInternalPerNsTaskQueueAllowed tries to block the usage of internal per-namespace task queue for illegal cases.

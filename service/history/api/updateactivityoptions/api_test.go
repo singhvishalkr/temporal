@@ -201,7 +201,6 @@ func TestApplyActivityOptionsErrors(t *testing.T) {
 	err = mergeActivityOptions(&activitypb.ActivityOptions{}, &activitypb.ActivityOptions{},
 		util.ParseFieldMask(&fieldmaskpb.FieldMask{Paths: []string{"priority.fairness_weight"}}))
 	require.ErrorContains(t, err, "Priority is not provided")
-
 }
 
 func TestApplyActivityOptionsReset(t *testing.T) {
@@ -598,6 +597,38 @@ func (s *activityOptionsSuite) Test_updateActivityOptions_PerNSTQ_Blocked() {
 			Activity: &workflowservice.UpdateActivityOptionsRequest_Id{Id: "activity_id"},
 			ActivityOptions: &activitypb.ActivityOptions{
 				TaskQueue: &taskqueuepb.TaskQueue{Name: primitives.PerNSWorkerTaskQueue},
+			},
+			UpdateMask: &fieldmaskpb.FieldMask{
+				Paths: []string{"task_queue.name"},
+			},
+		},
+	}
+
+	s.mockMutableState.EXPECT().IsWorkflowExecutionRunning().Return(true)
+	s.mockMutableState.EXPECT().GetActivityByActivityID("activity_id").Return(activityInfo, true)
+
+	_, err := processActivityOptionsRequest(s.validator, s.mockMutableState, request.GetUpdateRequest(), request.GetNamespaceId())
+	s.Error(err)
+	s.Contains(err.Error(), "internal per-namespace task queue")
+}
+
+// Test_updateActivityOptions_WorkerControllerPerNSTQ_Blocked verifies that a workflow running on a normal task queue
+// cannot update an activity's task queue to the internal worker controller per-namespace task queue.
+func (s *activityOptionsSuite) Test_updateActivityOptions_WorkerControllerPerNSTQ_Blocked() {
+	s.executionInfo.TaskQueue = "normal-task-queue"
+
+	activityInfo := &persistencespb.ActivityInfo{
+		ActivityId:   "activity_id",
+		ActivityType: &commonpb.ActivityType{Name: "activity_type"},
+		// TaskQueue:           "normal-task-queue",
+		StartToCloseTimeout: durationpb.New(time.Second),
+	}
+
+	request := &historyservice.UpdateActivityOptionsRequest{
+		UpdateRequest: &workflowservice.UpdateActivityOptionsRequest{
+			Activity: &workflowservice.UpdateActivityOptionsRequest_Id{Id: "activity_id"},
+			ActivityOptions: &activitypb.ActivityOptions{
+				TaskQueue: &taskqueuepb.TaskQueue{Name: primitives.WorkerControllerPerNSWorkerTaskQueue},
 			},
 			UpdateMask: &fieldmaskpb.FieldMask{
 				Paths: []string{"task_queue.name"},

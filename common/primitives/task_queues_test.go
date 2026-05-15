@@ -39,6 +39,30 @@ func TestCheckInternalTaskQueueForUserNsAllowed(t *testing.T) {
 			wantErr:         false,
 		},
 		{
+			name:            "Child is internal, parent is internal - allowed",
+			parentTaskQueue: WorkerControllerPerNSWorkerTaskQueue,
+			targetTaskQueue: WorkerControllerPerNSWorkerTaskQueue,
+			wantErr:         false,
+		},
+		{
+			name:            "Child is internal, parent is user task queue - error",
+			parentTaskQueue: "my-custom-task-queue",
+			targetTaskQueue: WorkerControllerPerNSWorkerTaskQueue,
+			wantErr:         true,
+		},
+		{
+			name:            "Child is internal, parent is empty - error",
+			parentTaskQueue: "",
+			targetTaskQueue: WorkerControllerPerNSWorkerTaskQueue,
+			wantErr:         true,
+		},
+		{
+			name:            "Child is not internal, parent is internal - allowed",
+			parentTaskQueue: WorkerControllerPerNSWorkerTaskQueue,
+			targetTaskQueue: DefaultWorkerTaskQueue,
+			wantErr:         false,
+		},
+		{
 			name:            "Child is user task queue, parent is user task queue - allowed",
 			parentTaskQueue: "my-custom-task-queue",
 			targetTaskQueue: "another-custom-task-queue",
@@ -53,6 +77,12 @@ func TestCheckInternalTaskQueueForUserNsAllowed(t *testing.T) {
 		{
 			name:            "Child is empty, parent is internal - not allowed",
 			parentTaskQueue: PerNSWorkerTaskQueue,
+			targetTaskQueue: "",
+			wantErr:         true,
+		},
+		{
+			name:            "Child is empty, parent is internal - not allowed",
+			parentTaskQueue: WorkerControllerPerNSWorkerTaskQueue,
 			targetTaskQueue: "",
 			wantErr:         true,
 		},

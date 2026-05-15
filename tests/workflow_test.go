@@ -1747,10 +1747,47 @@ func (s *WorkflowTestSuite) TestStartWorkflowExecution_InternalTaskQueue() {
 		s.ErrorAs(err, &invalidArgument)
 		s.Contains(err.Error(), errorMessageKeyword)
 	})
+	s.Run("StartWorkflowExecution_WorkerControllerPerNSWorkerTaskQueue", func() {
+		tvInternal := tv.WithTaskQueue(primitives.WorkerControllerPerNSWorkerTaskQueue)
+		request := &workflowservice.StartWorkflowExecutionRequest{
+			RequestId:          uuid.NewString(),
+			Namespace:          s.Namespace().String(),
+			WorkflowId:         testcore.RandomizeStr(s.T().Name()),
+			WorkflowType:       tv.WorkflowType(),
+			TaskQueue:          tvInternal.TaskQueue(),
+			Input:              nil,
+			WorkflowRunTimeout: durationpb.New(100 * time.Second),
+			Identity:           tv.WorkerIdentity(),
+		}
+		_, err := s.FrontendClient().StartWorkflowExecution(testcore.NewContext(), request)
+		s.Error(err)
+		var invalidArgument *serviceerror.InvalidArgument
+		s.ErrorAs(err, &invalidArgument)
+		s.Contains(err.Error(), errorMessageKeyword)
+	})
 
 	// Test SignalWithStartWorkflowExecution with internal task queue
 	s.Run("SignalWithStartWorkflowExecution_PerNSWorkerTaskQueue", func() {
 		tvInternal := tv.WithTaskQueue(primitives.PerNSWorkerTaskQueue)
+		request := &workflowservice.SignalWithStartWorkflowExecutionRequest{
+			RequestId:          uuid.NewString(),
+			Namespace:          s.Namespace().String(),
+			WorkflowId:         testcore.RandomizeStr(s.T().Name()),
+			WorkflowType:       tv.WorkflowType(),
+			TaskQueue:          tvInternal.TaskQueue(),
+			Input:              nil,
+			WorkflowRunTimeout: durationpb.New(100 * time.Second),
+			Identity:           tv.WorkerIdentity(),
+			SignalName:         "test-signal",
+		}
+		_, err := s.FrontendClient().SignalWithStartWorkflowExecution(testcore.NewContext(), request)
+		s.Error(err)
+		var invalidArgument *serviceerror.InvalidArgument
+		s.ErrorAs(err, &invalidArgument)
+		s.Contains(err.Error(), errorMessageKeyword)
+	})
+	s.Run("SignalWithStartWorkflowExecution_WorkerControllerPerNSWorkerTaskQueue", func() {
+		tvInternal := tv.WithTaskQueue(primitives.WorkerControllerPerNSWorkerTaskQueue)
 		request := &workflowservice.SignalWithStartWorkflowExecutionRequest{
 			RequestId:          uuid.NewString(),
 			Namespace:          s.Namespace().String(),
@@ -1818,7 +1855,54 @@ func (s *WorkflowTestSuite) TestStartWorkflowExecution_InternalTaskQueue() {
 		opErrs := multiOpErr.OperationErrors()
 		s.Contains(opErrs[0].Error(), errorMessageKeyword)
 	})
-
+	s.Run("multiOp_WorkerControllerPerNSWorkerTaskQueue", func() {
+		tvInternal := tv.WithTaskQueue(primitives.WorkerControllerPerNSWorkerTaskQueue)
+		workflowID := testcore.RandomizeStr(s.T().Name())
+		request := &workflowservice.ExecuteMultiOperationRequest{
+			Namespace: s.Namespace().String(),
+			Operations: []*workflowservice.ExecuteMultiOperationRequest_Operation{
+				{
+					Operation: &workflowservice.ExecuteMultiOperationRequest_Operation_StartWorkflow{
+						StartWorkflow: &workflowservice.StartWorkflowExecutionRequest{
+							RequestId:          uuid.NewString(),
+							Namespace:          s.Namespace().String(),
+							WorkflowId:         workflowID,
+							WorkflowType:       tv.WorkflowType(),
+							TaskQueue:          tvInternal.TaskQueue(),
+							Input:              nil,
+							WorkflowRunTimeout: durationpb.New(100 * time.Second),
+							Identity:           tv.WorkerIdentity(),
+						},
+					},
+				},
+				{
+					Operation: &workflowservice.ExecuteMultiOperationRequest_Operation_UpdateWorkflow{
+						UpdateWorkflow: &workflowservice.UpdateWorkflowExecutionRequest{
+							Namespace: s.Namespace().String(),
+							WorkflowExecution: &commonpb.WorkflowExecution{
+								WorkflowId: workflowID,
+							},
+							Request: &updatepb.Request{
+								Meta: &updatepb.Meta{
+									UpdateId: uuid.NewString(),
+								},
+								Input: &updatepb.Input{
+									Name: "update-name",
+								},
+							},
+						},
+					},
+				},
+			},
+		}
+		_, err := s.FrontendClient().ExecuteMultiOperation(testcore.NewContext(), request)
+		s.Error(err)
+		var multiOpErr *serviceerror.MultiOperationExecution
+		s.ErrorAs(err, &multiOpErr)
+		s.Equal("Update-with-Start could not be executed.", err.Error())
+		opErrs := multiOpErr.OperationErrors()
+		s.Contains(opErrs[0].Error(), errorMessageKeyword)
+	})
 }
 
 func requireNotStartedButRunning(t *testing.T, resp *workflowservice.StartWorkflowExecutionResponse) {
