@@ -90,8 +90,10 @@ jobs:
         env:
           # Absolute paths for profile outputs: go test runs the test binary with cwd=./tests,
           # so relative paths would land inside the package dir instead of .testoutput/.
+          # NOTE: -run value must be double-quoted; the `|` alternation chars are otherwise
+          # interpreted by the shell as a pipeline, splitting the command at each `|`.
           TEST_ARGS: >-
-            -run=${{ env.TEST_SELECT }}
+            "-run=${{ env.TEST_SELECT }}"
             -cpuprofile=${{ github.workspace }}/.testoutput/cpu.pprof
             -memprofile=${{ github.workspace }}/.testoutput/mem.pprof
             -blockprofile=${{ github.workspace }}/.testoutput/block.pprof
