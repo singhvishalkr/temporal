@@ -8,6 +8,7 @@ import (
 	"maps"
 	"math/rand"
 	"net"
+	"os"
 	"slices"
 	"strconv"
 	"sync"
@@ -247,6 +248,14 @@ func newTemporal(t *testing.T, params *TemporalParams) *TemporalImpl {
 	return impl
 }
 
+// skipWorkerService is a test-only knob (set via TEMPORAL_TEST_SKIP_WORKER=1)
+// to skip starting the system worker service. Most parallelsuite tests don't
+// exercise schedulers, batchers, migration, or worker-deployment workflows, so
+// the per-namespace SDK workers those modules register are pure waste — they
+// poll task queues that nobody fills, allocate LocalActivityTunnel buffers,
+// and add goroutines that pay race-detector overhead.
+var skipWorkerService = os.Getenv("TEMPORAL_TEST_SKIP_WORKER") == "1"
+
 func (c *TemporalImpl) Start() error {
 	// create temporal-system namespace, this must be created before starting
 	// the services - so directly use the metadataManager to create this
@@ -256,7 +265,9 @@ func (c *TemporalImpl) Start() error {
 	c.startMatching()
 	c.startHistory()
 	c.startFrontend()
-	c.startWorker()
+	if !skipWorkerService {
+		c.startWorker()
+	}
 
 	return nil
 }
