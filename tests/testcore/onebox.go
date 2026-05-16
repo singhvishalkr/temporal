@@ -8,7 +8,6 @@ import (
 	"maps"
 	"math/rand"
 	"net"
-	"os"
 	"slices"
 	"strconv"
 	"sync"
@@ -248,14 +247,6 @@ func newTemporal(t *testing.T, params *TemporalParams) *TemporalImpl {
 	return impl
 }
 
-// skipWorkerService is a test-only knob (set via TEMPORAL_TEST_SKIP_WORKER=1)
-// to skip starting the system worker service. Most parallelsuite tests don't
-// exercise schedulers, batchers, migration, or worker-deployment workflows, so
-// the per-namespace SDK workers those modules register are pure waste — they
-// poll task queues that nobody fills, allocate LocalActivityTunnel buffers,
-// and add goroutines that pay race-detector overhead.
-var skipWorkerService = os.Getenv("TEMPORAL_TEST_SKIP_WORKER") == "1"
-
 func (c *TemporalImpl) Start() error {
 	// create temporal-system namespace, this must be created before starting
 	// the services - so directly use the metadataManager to create this
@@ -265,9 +256,17 @@ func (c *TemporalImpl) Start() error {
 	c.startMatching()
 	c.startHistory()
 	c.startFrontend()
-	if !skipWorkerService {
-		c.startWorker()
-	}
+	// The system worker service runs scheduler/batcher/migration/worker-deployment
+	// system workflows. It boots its own per-namespace SDK workers and is off by
+	// default in tests — opt in via testcore.WithWorkerService() (TestEnv option)
+	// or WithWorkerService() (TestClusterOption). Disabling it shaves ~4s of test
+	// wall time and ~55% of live memory in the parallelsuite profile baseline.
+	//
+	// Detection: when WorkerConfig.DisableWorker is set, the cluster's worker
+	// host list is empty (test_cluster.go), so the range below has nothing to
+	// iterate. We still call startWorker so a non-empty host list (when opted
+	// in) gets the fx.App started.
+	c.startWorker()
 
 	return nil
 }

@@ -51,12 +51,6 @@ jobs:
       TEST_TIMEOUT: 15m
       # Keep shuffle off so runs across variant branches are directly comparable.
       TEST_SHUFFLE_FLAG: 'off'
-      # Skip booting the system worker service. The 9 modules under worker.Module
-      # (scheduler, batcher, migration, workerdeployment, deletenamespace, dlq...)
-      # spin up per-namespace SDK workers that the parallelsuite tests in this
-      # selection don't exercise. Profile baseline showed 29% of live memory in
-      # newLocalActivityTunnel + thousands of idle worker goroutines.
-      TEMPORAL_TEST_SKIP_WORKER: '1'
     steps:
       - uses: ScribeMD/docker-cache@0.3.7
         if: ${{ toJson(matrix.containers) != '[]' }}

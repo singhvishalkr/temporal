@@ -124,6 +124,21 @@ func WithFxOptions(serviceName primitives.ServiceName, opts ...fx.Option) TestOp
 	}
 }
 
+// WithWorkerService enables the system worker service for this test. The
+// service is off by default to avoid per-namespace SDK worker provisioning
+// that most parallelsuite tests don't need. Use this for tests that exercise
+// schedulers, batchers, migration, or worker-deployment system workflows.
+//
+// Implies WithDedicatedCluster: the default shared clusters are pre-built
+// without the worker service, so enabling it requires a fresh cluster.
+func WithWorkerService() TestOption {
+	return func(o *testOptions) {
+		o.dedicatedCluster = true
+		o.clusterOptions = append(o.clusterOptions, WithWorkerServiceEnabled())
+		o.dedicatedReason = "worker service required"
+	}
+}
+
 // WithDynamicConfig overrides a dynamic config setting for the test.
 // For settings that can be namespace-scoped, a namespace constraint is applied.
 // For all others that require a dedicated cluster, this implies `WithDedicatedCluster`.

@@ -98,6 +98,7 @@ type (
 		DynamicConfigOverrides          map[dynamicconfig.Key]any
 		ArchivalEnabled                 bool
 		EnableMTLS                      bool
+		EnableWorkerService             bool
 		FaultInjectionConfig            *config.FaultInjection
 		NumHistoryShards                int32
 		SharedCluster                   bool
@@ -150,6 +151,21 @@ func WithArchivalEnabled() TestClusterOption {
 func WithMTLS() TestClusterOption {
 	return func(params *TestClusterParams) {
 		params.EnableMTLS = true
+	}
+}
+
+// WithWorkerServiceEnabled enables the system worker service for this cluster.
+// The service runs scheduler/batcher/migration/worker-deployment system
+// workflows and boots per-namespace SDK workers — useful for tests that
+// exercise any of those subsystems. Off by default because most parallelsuite
+// tests don't touch them and the per-namespace workers carry meaningful
+// overhead.
+//
+// For tests built on the newer testcore.NewEnv API, use the TestOption
+// WithWorkerService() instead.
+func WithWorkerServiceEnabled() TestClusterOption {
+	return func(params *TestClusterParams) {
+		params.EnableWorkerService = true
 	}
 }
 
@@ -291,6 +307,9 @@ func (s *FunctionalTestBase) setupCluster(options ...TestClusterOption) {
 		EnableMTLS:                      params.EnableMTLS,
 		CustomHistoryArchiverFactory:    params.CustomHistoryArchiverFactory,
 		CustomVisibilityArchiverFactory: params.CustomVisibilityArchiverFactory,
+		// System worker service is opt-in via WithWorkerService. Off by default
+		// to skip per-namespace SDK worker provisioning that most tests don't need.
+		WorkerConfig: WorkerConfig{DisableWorker: !params.EnableWorkerService},
 	}
 
 	// Apply configuration for shared clusters.
