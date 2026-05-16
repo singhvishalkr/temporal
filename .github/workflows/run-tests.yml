@@ -1,13 +1,13 @@
 name: Fast Tests Profile
 
-# Trimmed workflow for profiling parallelsuite tests on release/stephanos-fasttest-* branches.
+# Trimmed workflow for profiling parallelsuite tests on feature/stephanos-fasttest-* branches.
 # Goal: short (~2-3 min) CI runs that produce CPU/mem/block/mutex/trace profiles so we can find
 # knobs to halve functional-test wall time.
 
 on:
   push:
     branches:
-      - 'release/stephanos-fasttest-*'
+      - 'feature/stephanos-fasttest-*'
 
 permissions:
   contents: read
